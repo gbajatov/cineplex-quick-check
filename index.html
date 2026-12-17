@@ -22,19 +22,35 @@
       </section>
 
       <section>
-        <h2>2. Dates</h2>
+        <h2>2. Projection</h2>
+        <div id="projection" class="chips"></div>
+        <p class="hint">Showings with any ticked type are checked.</p>
+      </section>
+
+      <section>
+        <h2>3. Dates</h2>
         <div id="dates" class="chips"></div>
         <p class="hint" id="dates-hint"></p>
       </section>
 
       <section>
-        <h2>3. Seats together</h2>
+        <h2>4. Seats together</h2>
         <label>At least <input id="min" type="number" min="1" max="20" value="2"></label>
         <label>at most <input id="max" type="number" min="1" max="20" value="4"></label>
       </section>
 
       <section>
-        <h2>4. Preferred rows</h2>
+        <h2>5. Seat types</h2>
+        <div id="types" class="chips">
+          <label><input type="checkbox" name="type" value="single" checked><span class="seat-icon" data-type="single"></span>Single</label>
+          <label><input type="checkbox" name="type" value="love" checked><span class="seat-icon" data-type="love"></span>Love seats</label>
+          <label><input type="checkbox" name="type" value="vip" checked><span class="seat-icon" data-type="vip"></span>VIP</label>
+        </div>
+        <p class="hint">Love seats are sold in pairs. VIP covers Cineplexx's VIP and premium seats.</p>
+      </section>
+
+      <section>
+        <h2>6. Preferred rows</h2>
         <div id="rows" class="chips"></div>
         <p class="hint">Leave all unticked for any row. Row 1 is nearest the screen.</p>
       </section>

@@ -56,7 +56,36 @@
   }
 
   function techLabel(s) {
-    return ((s.technologies && s.technologies[0]) || []).join(', ');
+    return CQC.projectionTags(s).join(', ');
+  }
+
+  // Seat icons, drawn here as plain SVG (no outside images).
+  var SEAT_COLORS = {
+    single: ['#57606a', '#3d444d'],
+    love: ['#cf2f7c', '#9e1f5c'],
+    vip: ['#bf8700', '#8a6100']
+  };
+  function seatSvg(type, label, half) {
+    var c = SEAT_COLORS[type] || SEAT_COLORS.single;
+    var back = half === 'left' ? '<path d="M9 2h23v18H9a5 5 0 0 1-5-5V7a5 5 0 0 1 5-5z" fill="' + c[0] + '"/>'
+      : half === 'right' ? '<path d="M0 2h23a5 5 0 0 1 5 5v8a5 5 0 0 1-5 5H0z" fill="' + c[0] + '"/>'
+      : '<rect x="4" y="2" width="24" height="18" rx="5" fill="' + c[0] + '"/>';
+    var cushion = half === 'left' ? '<path d="M7 18h25v9H7a3 3 0 0 1-3-3v-3a3 3 0 0 1 3-3z" fill="' + c[1] + '"/>'
+      : half === 'right' ? '<path d="M0 18h25a3 3 0 0 1 3 3v3a3 3 0 0 1-3 3H0z" fill="' + c[1] + '"/>'
+      : '<rect x="4" y="18" width="24" height="9" rx="3" fill="' + c[1] + '"/>';
+    var arms = (half === 'right' ? '' : '<rect x="0" y="10" width="5" height="17" rx="2" fill="' + c[1] + '"/>') +
+      (half === 'left' ? '' : '<rect x="27" y="10" width="5" height="17" rx="2" fill="' + c[1] + '"/>');
+    var crown = type === 'vip' ? '<path d="M11 6l2.5 2 2.5-3 2.5 3 2.5-2-1 4h-8z" fill="#fff" opacity=".85"/>' : '';
+    var text = label ? '<text x="16" y="' + (crown ? 18 : 15) + '" text-anchor="middle" font-size="' + (String(label).length > 2 ? 8 : 10) +
+      '" font-weight="700" font-family="sans-serif" fill="#fff">' + esc(label) + '</text>' : '';
+    return '<svg viewBox="0 0 32 28" aria-hidden="true">' + back + cushion + arms + crown + text + '</svg>';
+  }
+
+  function seatRow(detail) {
+    return '<span class="seats">' + detail.map(function (d) {
+      var name = d.type === 'love' ? 'love seat' : d.type === 'vip' ? 'VIP seat' : 'seat';
+      return '<span class="seat ' + d.half + '" title="' + name + ' ' + esc(d.id) + '">' + seatSvg(d.type === 'love' && d.vip ? 'love' : d.type, d.id, d.half) + '</span>';
+    }).join('') + '</span>';
   }
 
   function load() {
@@ -103,17 +132,48 @@
     $('rows').innerHTML = Array.from({ length: MAX_ROWS }, function (_, i) {
       return '<label><input type="checkbox" name="row" value="' + (i + 1) + '">' + (i + 1) + '</label>';
     }).join('');
-    $('film').addEventListener('change', renderDates);
+    $('film').addEventListener('change', function () { $('dates').innerHTML = ''; renderProjection(); renderDates(); });
+    $('projection').addEventListener('change', renderDates);
+    Array.prototype.forEach.call(document.querySelectorAll('.seat-icon'), function (el) {
+      el.innerHTML = seatSvg(el.getAttribute('data-type'), '', '');
+    });
     $('form').addEventListener('submit', function (e) { e.preventDefault(); search(); });
     var pre = new URLSearchParams(location.search).get('film');
     if (pre && sessionsByFilm[pre]) $('film').value = pre;
+    renderProjection();
     renderDates();
     setStatus('');
     $('form').hidden = false;
   }
 
-  function renderDates() {
+  function renderProjection() {
+    var tags = [];
+    (sessionsByFilm[$('film').value] || []).forEach(function (s) {
+      CQC.projectionTags(s).forEach(function (t) { if (tags.indexOf(t) < 0) tags.push(t); });
+    });
+    tags.sort();
+    $('projection').innerHTML = tags.length ? tags.map(function (t) {
+      return '<label><input type="checkbox" name="proj" value="' + esc(t) + '" checked>' + esc(t) + '</label>';
+    }).join('') : '<span class="hint">Cineplexx lists no projection type for this film.</span>';
+  }
+
+  // Sessions of the chosen film whose projection matches a ticked type.
+  function filmSessions() {
     var sessions = sessionsByFilm[$('film').value] || [];
+    var boxes = document.querySelectorAll('input[name=proj]');
+    if (!boxes.length) return sessions;
+    var want = checked('proj');
+    return sessions.filter(function (s) {
+      var tags = CQC.projectionTags(s);
+      return !tags.length || tags.some(function (t) { return want.indexOf(t) >= 0; });
+    });
+  }
+
+  function plural(n, word) { return n + ' ' + word + (n === 1 ? '' : 's'); }
+
+  function renderDates() {
+    var before = checked('date');
+    var sessions = filmSessions();
     var dates = [];
     sessions.forEach(function (s) {
       var d = CQC.splitShowtime(s.showtime).date;
@@ -122,10 +182,12 @@
     dates.sort();
     $('dates').innerHTML = dates.map(function (d, i) {
       var n = sessions.filter(function (s) { return CQC.splitShowtime(s.showtime).date === d; }).length;
-      return '<label title="' + n + ' showings"><input type="checkbox" name="date" value="' + d + '"' +
-        (i < 3 ? ' checked' : '') + '>' + esc(dayLabel(d)) + '</label>';
+      var on = before.length ? before.indexOf(d) >= 0 : i < 3;
+      return '<label title="' + plural(n, 'showing') + '"><input type="checkbox" name="date" value="' + d + '"' +
+        (on ? ' checked' : '') + '>' + esc(dayLabel(d)) + '</label>';
     }).join('');
-    $('dates-hint').textContent = dates.length + ' days with showings. The first three are ticked.';
+    $('dates-hint').textContent = dates.length ? plural(dates.length, 'day') + ' with showings.' +
+      (before.length ? '' : ' The first three are ticked.') : 'No showings of this film with the ticked projection types.';
   }
 
   function checked(name) {
@@ -146,15 +208,17 @@
   }
 
   function search() {
-    var filmId = $('film').value;
-    var dates = checked('date');
+        var dates = checked('date');
     var minSeats = Math.max(1, parseInt($('min').value, 10) || 1);
     var maxSeats = Math.max(minSeats, parseInt($('max').value, 10) || minSeats);
     var rowList = checked('row');
     var rows = rowList.length ? new Set(rowList) : null;
+    var typeList = checked('type');
+    var types = typeList.length === 3 ? null : new Set(typeList);
+    if (!typeList.length) { setStatus('Tick at least one seat type.', true); return; }
     if (!dates.length) { setStatus('Tick at least one date.', true); return; }
 
-    var sessions = (sessionsByFilm[filmId] || []).filter(function (s) {
+    var sessions = filmSessions().filter(function (s) {
       return dates.indexOf(CQC.splitShowtime(s.showtime).date) >= 0;
     }).sort(function (a, b) { return a.showtime < b.showtime ? -1 : 1; });
 
@@ -174,7 +238,7 @@
 
     pool(sessions, function (s) {
       return api('/seat-plan/' + encodeURIComponent(s.cinemaId) + '/' + encodeURIComponent(s.sessionId)).then(function (plan) {
-        var blocks = CQC.findBlocks(plan, { minSeats: minSeats, maxSeats: maxSeats, rows: rows });
+        var blocks = CQC.findBlocks(plan, { minSeats: minSeats, maxSeats: maxSeats, rows: rows, types: types });
         var counts = CQC.countSeats(plan);
         if (blocks.length) found++;
         cards[s.id].className = 'show' + (blocks.length ? '' : ' none');
@@ -184,7 +248,9 @@
       });
     }).then(function () {
       $('go').disabled = false;
-      setStatus(found + ' of ' + sessions.length + ' showings have ' + minSeats + '+ free seats together' +
+      var typeNames = { single: 'single', love: 'love', vip: 'VIP' };
+      setStatus(found + ' of ' + plural(sessions.length, 'showing') + ' have ' + minSeats + '+ free ' +
+        (types ? typeList.map(function (t) { return typeNames[t]; }).join(' or ') + ' ' : '') + 'seats together' +
         (rows ? ' in rows ' + rowList.join(', ') : '') + '.');
     });
   }
@@ -198,21 +264,30 @@
   }
 
   function body(blocks, counts, minSeats, maxSeats, rows) {
-    var meta = '<p class="meta">' + counts.free + ' of ' + counts.total + ' seats free.</p>';
+    var t = counts.byType || {};
+    var kinds = [['single', 'single'], ['love', 'love seats'], ['vip', 'VIP']].filter(function (k) {
+      return t[k[0]] && t[k[0]].total;
+    }).map(function (k) { return t[k[0]].free + ' of ' + t[k[0]].total + ' ' + k[1]; });
+    var meta = '<p class="meta">' + counts.free + ' of ' + counts.total + ' seats free' +
+      (kinds.length > 1 ? ' (' + kinds.join(', ') + ')' : '') + '.</p>';
     if (!blocks.length) {
-      return meta + '<p>No ' + minSeats + ' seats side by side' + (rows ? ' in your rows' : '') + '.</p>';
+      return meta + '<p>No ' + minSeats + ' seats side by side' + (rows ? ' in your rows' : '') + ' of the ticked types.</p>';
     }
     var byRow = {};
-    blocks.forEach(function (b) { (byRow[b.row] = byRow[b.row] || []).push(b); });
-    var items = Object.keys(byRow).map(function (row) {
+    var order = [];
+    blocks.forEach(function (b) {
+      if (!byRow[b.row]) { byRow[b.row] = []; order.push(b.row); }
+      byRow[b.row].push(b);
+    });
+    var items = order.map(function (row) {
       var parts = byRow[row].map(function (b) {
         var seats = b.seats.length > 1 ? 'seats ' + b.seats[0] + '–' + b.seats[b.seats.length - 1] : 'seat ' + b.seats[0];
         var txt = seats + ' (' + b.size + ' free' + (b.size > maxSeats ? ', room for ' + maxSeats : '') + ')';
-        return txt + (b.loveSeats ? ' <span class="tag">love seats</span>' : '');
+        return '<div class="block">' + seatRow(b.detail) + '<span class="why">' + txt + '</span></div>';
       });
-      return '<li><strong>Row ' + esc(row) + ':</strong> ' + parts.join('; ') + '</li>';
+      return '<li><strong>Row ' + esc(row) + '</strong>' + parts.join('') + '</li>';
     });
-    return meta + '<ul>' + items.join('') + '</ul>';
+    return meta + '<ul class="rows">' + items.join('') + '</ul>';
   }
 
   load();

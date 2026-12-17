@@ -22,22 +22,31 @@ exports.realRow1 = {
 
 /**
  * Build a seat plan from a text map like the ones saved in doom-seats/raw:
- * F free, X taken, W/w wheelchair, L free love seat, l taken love seat, _ gap.
+ * F free, X taken, W/w wheelchair, L free love-seat pair, l taken love-seat pair, V free VIP seat, v taken VIP seat, _ gap.
  * Seats are numbered right to left, as Cineplexx numbers them.
  */
 exports.fromTextMap = function (lines) {
   return {
     rows: lines.map(function (line) {
       var m = line.match(/^R(\w+):\s*(.*)$/);
-      var name = m[1], cells = m[2].split('');
-      var seatCount = cells.filter(function (c) { return c !== '_'; }).length;
-      var n = seatCount, seats = [];
-      cells.forEach(function (c, col) {
+      var name = m[1];
+      // A love seat letter (L/l) stands for a pair: two seats side by side.
+      var cells = [];
+      m[2].split('').forEach(function (c) {
+        if (c === 'L' || c === 'l') { cells.push(c + '<', c + '>'); } else { cells.push(c); }
+      });
+      var n = cells.filter(function (c) { return c !== '_'; }).length, seats = [];
+      cells.forEach(function (cell, col) {
+        var c = cell[0];
         if (c === '_') return;
-        var status = (c === 'F' || c === 'L') ? 0 : (c === 'W' || c === 'w') ? 3 : 1;
+        var status = (c === 'F' || c === 'L' || c === 'V') ? 0 : (c === 'W' || c === 'w') ? 3 : 1;
         var love = (c === 'L' || c === 'l');
+        var vip = (c === 'V' || c === 'v');
+        var pair = love ? (cell[1] === '<' ? [col, col + 1] : [col - 1, col]) : [];
+        var icon = status === 3 ? 39 : status === 1 ? (love ? 36 : 1) : vip ? 40 : love ? 33 : 0;
         seats.push({ columnIndex: col, id: String(n--), status: status,
-          seatsInGroup: love ? [col, col + 1] : [], doubleSeatId: love ? 'x' : '' });
+          seatsInGroup: pair, doubleSeatId: love ? pair.join('-') : '',
+          seatIconId: icon, areaCategoryCode: vip ? '0000000002' : '0000000001' });
       });
       return { physicalName: name, seats: seats };
     })

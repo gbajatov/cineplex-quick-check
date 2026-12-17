@@ -2,7 +2,17 @@
 
 Find showings at Cineplexx Skopje where your group can sit together.
 
-Pick a film that is showing now, tick the dates to check, set the smallest and largest group size, and tick the rows you like. The page reads the seat map of every matching showing and lists the blocks of free seats side by side, row by row, with a **Book on Cineplexx** link for each showing.
+Live at https://gbajatov.github.io/cineplex-quick-check/
+
+Pick a film that is showing now, then choose:
+
+- **Projection:** 2D, 3D, INFINITY VISION or whatever Cineplexx lists for that film. Showings with any ticked type are checked, and the date list follows your choice.
+- **Dates** to check.
+- **Seats together:** the smallest and largest group size.
+- **Seat types:** single, love seats, VIP.
+- **Preferred rows.**
+
+The page reads the seat map of every matching showing and lists the blocks of free seats side by side, row by row. Each block is drawn as seat icons with the seat number inside (grey for single, pink for love seats, gold with a crown for VIP), followed by the same information as text. Each showing has a **Book on Cineplexx** link.
 
 ## What it reads, and what it never does
 
@@ -23,11 +33,21 @@ Endpoints used:
 
 In a seat map, status `0` is free, `1` is sold and `3` is a wheelchair space. A gap in `columnIndex` is an aisle, so seats on either side of it are not counted as together. Seat numbers run right to left, as in the cinema.
 
+Seat types come from the same seat map:
+
+- **Love seat:** the seat has a `doubleSeatId` (its pair, such as `8-9`). Love seats are sold in pairs.
+- **VIP:** the seat's `seatIconId` is one of Cineplexx's VIP or premium icons (VIP, cinegold, deluxe, luxury, supreme, boxes; the plan's own `icons` list names them), or the seat is in an area (`areaCategoryCode`) whose seats carry such an icon. In Screen 6, rows 8 to 13 are VIP.
+- **Single:** every other seat.
+
+Projection types are the first list in each showing's `technologies`, for example `["3D", "INFINITY VISION"]`.
+
+Calling the API straight from the page works: Cineplexx allows it (checked on the live site on 17 December 2026).
+
 ## Running it
 
 ### As a web page
 
-Open `index.html` from any static host (for example GitHub Pages). The page first calls the Cineplexx API directly from the browser. That only works if Cineplexx allows calls from other sites (CORS). If it doesn't, the page says so and points you to the local option below.
+Open `index.html` from any static host (for example GitHub Pages). The page calls the Cineplexx API directly from the browser. If that ever stops working (Cineplexx can block calls from other sites), the page says so and points you to the local option below.
 
 ### On your own computer (always works)
 
@@ -50,6 +70,10 @@ npm install && npm run e2e   # the whole page in jsdom against a mocked API
 ```
 
 `tests/maps-2026-12-17.txt` holds real seat maps read from the Cineplexx API on 17 December 2026, used as test data.
+
+## Icons
+
+The seat icons are simple SVG shapes drawn in `app.js` for this project. No outside images or icon sets are used, so there is nothing to credit or license.
 
 ## Files
 

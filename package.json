@@ -1,0 +1,12 @@
+{
+  "name": "cineplex-quick-check",
+  "private": true,
+  "description": "Find showings at Cineplexx Skopje where a group can sit together.",
+  "scripts": {
+    "test": "node --test tests/seats.test.js && python3 tests/test_serve.py",
+    "e2e": "node tests/e2e/dom.cjs"
+  },
+  "devDependencies": {
+    "jsdom": "^24.1.0"
+  }
+}

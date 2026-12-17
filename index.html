@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cineplexx quick check</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Cineplexx quick check</h1>
+    <p class="lede">Find showings at Cineplexx Skopje where your group can sit together.</p>
+  </header>
+
+  <main>
+    <p id="status" class="status" role="status">Loading films…</p>
+
+    <form id="form" hidden>
+      <section>
+        <h2>1. Film</h2>
+        <select id="film" required></select>
+      </section>
+
+      <section>
+        <h2>2. Dates</h2>
+        <div id="dates" class="chips"></div>
+        <p class="hint" id="dates-hint"></p>
+      </section>
+
+      <section>
+        <h2>3. Seats together</h2>
+        <label>At least <input id="min" type="number" min="1" max="20" value="2"></label>
+        <label>at most <input id="max" type="number" min="1" max="20" value="4"></label>
+      </section>
+
+      <section>
+        <h2>4. Preferred rows</h2>
+        <div id="rows" class="chips"></div>
+        <p class="hint">Leave all unticked for any row. Row 1 is nearest the screen.</p>
+      </section>
+
+      <button type="submit" id="go">Find seats</button>
+    </form>
+
+    <section id="results" aria-live="polite"></section>
+  </main>
+
+  <footer>
+    <p>This page only reads Cineplexx's public showtimes and seat maps. It never picks, holds or buys seats.
+       The Book links open Cineplexx's own site, where booking starts.</p>
+    <p>Not made by or connected to Cineplexx. Seat maps change by the minute, so check on the booking page before you pay.</p>
+  </footer>
+
+  <script src="seats.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

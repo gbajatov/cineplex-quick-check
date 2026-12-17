@@ -57,6 +57,10 @@ python3 serve.py          # or: python3 serve.py 8080
 
 Then open http://localhost:8000/?api=local. `serve.py` uses only Python's standard library. It serves the page and forwards a short, fixed list of read-only API paths to Cineplexx. Any other path, such as an order, is refused.
 
+### After an update
+
+`index.html` loads `style.css`, `seats.js` and `app.js` with a `?v=` number so that browsers fetch the new files. Raise that number in `index.html` whenever you change one of them.
+
 ### Handy links
 
 - `?film=HO00019586` preselects a film by its Cineplexx id.
